@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>星際怪獸派對 - 雷射除法</title>
+    <style>
+        /* --- CSS 宇宙電玩風格 --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); /* 星空漸層 */
+            color: #fff; margin: 0; padding: 15px;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; box-sizing: border-box; overflow: hidden;
+        }
+
+        #game-container {
+            width: 100%; max-width: 600px; height: 100%; max-height: 900px;
+            background-color: rgba(0, 0, 0, 0.6); border-radius: 20px;
+            padding: 15px; box-sizing: border-box;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+            display: flex; flex-direction: column; align-items: center;
+            border: 4px solid #00e5ff; position: relative;
+        }
+
+        /* 頂部任務看板 */
+        #task-board {
+            background-color: rgba(0, 229, 255, 0.1); border: 2px solid #00e5ff;
+            border-radius: 12px; padding: 10px; width: 100%; text-align: center;
+            box-sizing: border-box; margin-bottom: 10px; flex-shrink: 0; position: relative;
+        }
+        #btn-random {
+            position: absolute; top: 10px; right: 10px;
+            background-color: #ff007f; color: white; border: none;
+            padding: 8px 12px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; 
+            cursor: pointer; box-shadow: 0 4px 0 #c50060; transition: 0.1s; text-shadow: 1px 1px 0 #000;
+        }
+        #btn-random:active { transform: translateY(4px); box-shadow: 0 0 0 #c50060; }
+        .task-text { font-size: 1.4rem; font-weight: bold; color: #e0f7fa; line-height: 1.4; text-shadow: 0 0 5px #00e5ff;}
+        .highlight { color: #ffeb3b; font-size: 1.8rem; margin: 0 5px; text-shadow: 0 0 10px #ffeb3b;}
+
+        /* --- 視覺展示區 (星際舞台) --- */
+        #visual-stage {
+            width: 100%; flex: 1; background-color: rgba(255, 255, 255, 0.05);
+            border: 2px dashed #00b0ff; border-radius: 12px;
+            padding: 10px; box-sizing: border-box; position: relative;
+            display: flex; flex-direction: column; align-items: center; gap: 15px;
+            margin-bottom: 10px; overflow-y: auto;
+        }
+
+        /* 飛碟糖果庫 (被除數) */
+        #ufo-container {
+            display: flex; flex-direction: column; align-items: center; width: 100%;
+            background: radial-gradient(circle, rgba(0,229,255,0.2) 0%, transparent 70%);
+            padding: 10px; border-radius: 50%;
+        }
+        .ufo-icon { font-size: 4rem; filter: drop-shadow(0 0 10px #00e5ff); animation: float 3s infinite ease-in-out; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        #ufo-screen {
+            background-color: #000; color: #00e5ff; border: 2px solid #00e5ff;
+            border-radius: 10px; padding: 5px 15px; font-size: 1.5rem; font-weight: bold;
+            font-family: monospace; box-shadow: 0 0 10px #00e5ff; margin-top: -10px; z-index: 2;
+        }
+
+        /* 怪獸等候區 (除數) */
+        #monster-area { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+        .monster-card {
+            background-color: rgba(0, 0, 0, 0.5); border: 2px solid #b2ff59; border-radius: 15px;
+            padding: 10px; display: flex; flex-direction: column; align-items: center;
+            box-shadow: 0 0 15px rgba(178, 255, 89, 0.2); flex: 1; min-width: 70px; max-width: 100px;
+            transition: transform 0.1s;
+        }
+        .monster-icon { font-size: 3rem; filter: drop-shadow(0 0 5px #b2ff59); }
+        .monster-belly { 
+            background-color: #000; color: #b2ff59; border-radius: 5px; width: 80%; 
+            text-align: center; font-size: 1.5rem; font-weight: bold; padding: 2px 0;
+            border: 1px solid #b2ff59; margin-top: 5px; font-family: monospace;
+        }
+
+        /* 黑洞區 (餘數) */
+        #blackhole-area { display: none; flex-direction: column; align-items: center; width: 100%; margin-top: 5px;}
+        .blackhole-icon { font-size: 4rem; animation: spin 4s infinite linear; filter: drop-shadow(0 0 15px #d500f9);}
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #blackhole-screen {
+            background-color: #000; color: #d500f9; border: 2px solid #d500f9;
+            border-radius: 10px; padding: 5px 15px; font-size: 1.5rem; font-weight: bold;
+            font-family: monospace; box-shadow: 0 0 10px #d500f9; margin-top: -15px; z-index: 2;
+        }
+
+        /* --- 操作按鈕區 (發射大砲) --- */
+        #action-panel { width: 100%; display: flex; gap: 10px; margin-bottom: 5px; flex-shrink: 0; }
+        .btn-action {
+            flex: 1; padding: 15px; font-size: 1.4rem; font-weight: bold; border: none; border-radius: 12px;
+            cursor: pointer; transition: 0.1s; display: flex; align-items: center; justify-content: center; gap: 10px;
+            text-shadow: 1px 1px 0 #000; font-family: inherit; letter-spacing: 2px;
+        }
+        #btn-deal { background-color: #00e5ff; color: #000; box-shadow: 0 6px 0 #00b0ff; text-shadow: none;}
+        #btn-deal:active { transform: translateY(6px); box-shadow: 0 0 0 #00b0ff; }
+        #btn-deal:disabled { background-color: #333; color: #666; box-shadow: 0 6px 0 #111; cursor: not-allowed; }
+        
+        #btn-bucket { background-color: #d500f9; color: white; box-shadow: 0 6px 0 #aa00ff; display: none;}
+        #btn-bucket:active { transform: translateY(6px); box-shadow: 0 0 0 #aa00ff; }
+
+        /* --- 最終回答區 --- */
+        #answer-panel {
+            width: 100%; background-color: rgba(255, 235, 59, 0.1); border: 2px solid #ffeb3b;
+            border-radius: 12px; padding: 15px; box-sizing: border-box;
+            display: none; flex-direction: column; gap: 10px; flex-shrink: 0;
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+
+        .input-group { display: flex; justify-content: space-between; align-items: center; font-size: 1.2rem; font-weight: bold; color: #ffeb3b; }
+        .stepper { display: flex; align-items: center; gap: 10px; }
+        .btn-step {
+            width: 45px; height: 45px; border-radius: 50%; font-size: 1.8rem; font-weight: bold;
+            border: none; cursor: pointer; display: flex; justify-content: center; align-items: center;
+            background-color: #ffeb3b; color: #000; box-shadow: 0 4px 0 #fbc02d; transition: 0.1s;
+        }
+        .btn-step:active { transform: translateY(4px); box-shadow: 0 0 0 #fbc02d; }
+        .num-display { width: 50px; text-align: center; font-size: 1.8rem; color: #fff; background: #000; border: 2px solid #ffeb3b; border-radius: 8px; padding: 5px; font-family: monospace;}
+        .btn-submit { width: 100%; background-color: #76ff03; color: #000; border: none; padding: 15px; font-size: 1.5rem; font-weight: bold; border-radius: 12px; cursor: pointer; box-shadow: 0 6px 0 #64dd17; margin-top: 10px; }
+        .btn-submit:active { transform: translateY(6px); box-shadow: 0 0 0 #64dd17; }
+
+        #feedback-msg { font-size: 1.3rem; font-weight: bold; text-align: center; min-height: 35px; color: #00e5ff; margin-bottom: 5px; flex-shrink: 0; text-shadow: 0 0 5px #00e5ff;}
+
+        /* 飛行糖果動畫特效 */
+        .flying-candy {
+            position: fixed; font-size: 2rem; z-index: 1000; pointer-events: none;
+            transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s;
+            filter: drop-shadow(0 0 5px #ff007f);
+        }
+
+        /* 慶祝過關覆蓋層 */
+        #celebration-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.9); z-index: 100;
+            display: none; flex-direction: column; justify-content: center; align-items: center; border-radius: 15px;
+        }
+        .celeb-title { font-size: 3.5rem; color: #76ff03; font-weight: bold; animation: pulse 1s infinite; text-align: center; margin-bottom: 10px; text-shadow: 0 0 20px #76ff03;}
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="celebration-overlay">
+            <div style="font-size: 6rem; margin-bottom: 10px;">👾🍬✨</div>
+            <div class="celeb-title">任務完成！</div>
+            <h2 style="color: #00e5ff; font-family: monospace;">怪獸們吃飽了！</h2>
+            <button onclick="initGame()" style="padding: 15px 30px; font-size: 1.5rem; background-color: #ff007f; color: white; border: none; border-radius: 50px; font-weight: bold; cursor: pointer; margin-top: 20px; box-shadow: 0 5px 0 #c50060;">🚀 下一關</button>
+        </div>
+
+        <div id="task-board">
+            <button id="btn-random" onclick="initGame()">🔄 重置</button>
+            <div class="task-text">飛碟有 <span class="highlight" id="total-text">?</span> 顆糖，<br>平分給 <span class="highlight" id="monster-text">?</span> 隻怪獸。</div>
+        </div>
+
+        <div id="feedback-msg">點擊【發射雷射】開始分糖果！</div>
+
+        <div id="visual-stage">
+            <div id="ufo-container">
+                <div class="ufo-icon" id="ufo-icon">🛸</div>
+                <div id="ufo-screen">00</div>
+            </div>
+            
+            <div id="monster-area"></div>
+            
+            <div id="blackhole-area">
+                <div class="blackhole-icon" id="blackhole-icon">🕳️</div>
+                <div id="blackhole-screen">00</div>
+                <div style="color: #d500f9; font-weight: bold; font-size: 1rem; margin-top: 5px;">宇宙黑洞 (餘數)</div>
+            </div>
+        </div>
+
+        <div id="action-panel">
+            <button class="btn-action" id="btn-deal" onclick="shootCandies()"><span>🔫 發射雷射 (每隻+1)</span></button>
+            <button class="btn-action" id="btn-bucket" onclick="suckIntoBlackHole()"><span>🕳️ 吸入黑洞</span></button>
+        </div>
+
+        <div id="answer-panel">
+            <div style="text-align: center; color: #76ff03; font-weight: bold; font-size: 1.3rem; margin-bottom: 10px; text-shadow: 0 0 5px #76ff03;">雷射發射完畢！請看螢幕輸入密碼：</div>
+            <div class="input-group">
+                <div>每隻怪獸吃到：</div>
+                <div class="stepper">
+                    <button class="btn-step" onclick="changeVal('quotient', -1)">-</button>
+                    <div class="num-display" id="val-quotient">0</div>
+                    <button class="btn-step" onclick="changeVal('quotient', 1)">+</button>
+                </div>
+            </div>
+            <div class="input-group">
+                <div>黑洞吸走幾顆：</div>
+                <div class="stepper">
+                    <button class="btn-step" style="background-color:#d500f9; box-shadow: 0 4px 0 #aa00ff; color:white;" onclick="changeVal('remainder', -1)">-</button>
+                    <div class="num-display" id="val-remainder">0</div>
+                    <button class="btn-step" style="background-color:#d500f9; box-shadow: 0 4px 0 #aa00ff; color:white;" onclick="changeVal('remainder', 1)">+</button>
+                </div>
+            </div>
+            <button class="btn-submit" onclick="checkFinalAnswer()">🔓 確認解鎖！</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 狀態變數 ---
+        let totalCandies = 0;
+        let monstersCount = 0;
+        let candiesInUfo = 0;
+        let candiesPerMonster = 0;
+        let candiesInBlackHole = 0;
+        let isAnimating = false;
+
+        let userQuotient = 0;
+        let userRemainder = 0;
+
+        // UI 元件
+        const ufoScreen = document.getElementById('ufo-screen');
+        const monsterArea = document.getElementById('monster-area');
+        const blackHoleArea = document.getElementById('blackhole-area');
+        const blackHoleScreen = document.getElementById('blackhole-screen');
+        const btnDeal = document.getElementById('btn-deal');
+        const btnBucket = document.getElementById('btn-bucket');
+        const answerPanel = document.getElementById('answer-panel');
+        const actionPanel = document.getElementById('action-panel');
+        const feedbackMsg = document.getElementById('feedback-msg');
+
+        // --- 電玩音效引擎 ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        function playSound(type) {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            
+            if (type === 'laser') {
+                // 雷射咻咻聲
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(800, audioCtx.currentTime); 
+                osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2); 
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2); 
+                osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.2);
+            } else if (type === 'chomp') {
+                // 怪獸吃東西的短促聲
+                osc.type = 'square'; osc.frequency.setValueAtTime(200, audioCtx.currentTime); 
+                osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.1); 
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1); 
+                osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'suck') {
+                // 黑洞吸入聲 (低頻漸進)
+                osc.type = 'sine'; osc.frequency.setValueAtTime(100, audioCtx.currentTime); 
+                osc.frequency.linearRampToValueAtTime(300, audioCtx.currentTime + 0.5); 
+                gain.gain.setValueAtTime(0.4, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.5); 
+                osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.5);
+            } else if (type === 'error') {
+                // 錯誤警告音
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, audioCtx.currentTime); 
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3); 
+                osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.3);
+            } else if (type === 'win') {
+                // 升級過關音
+                osc.type = 'square'; osc.frequency.setValueAtTime(300, audioCtx.currentTime); 
+                osc.frequency.linearRampToValueAtTime(600, audioCtx.currentTime + 0.2); 
+                osc.frequency.linearRampToValueAtTime(1200, audioCtx.currentTime + 0.4); 
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.6); 
+                osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.6);
+            }
+        }
+
+        // --- 1. 初始化遊戲 ---
+        window.initGame = function() {
+            document.getElementById('celebration-overlay').style.display = 'none';
+            answerPanel.style.display = 'none';
+            actionPanel.style.display = 'flex';
+            
+            totalCandies = Math.floor(Math.random() * 21) + 10; // 10~30顆
+            monstersCount = Math.floor(Math.random() * 4) + 2;  // 2~5隻怪獸
+            
+            candiesInUfo = totalCandies;
+            candiesPerMonster = 0;
+            candiesInBlackHole = 0;
+            isAnimating = false;
+
+            userQuotient = 0; userRemainder = 0;
+            document.getElementById('val-quotient').innerText = userQuotient;
+            document.getElementById('val-remainder').innerText = userRemainder;
+
+            document.getElementById('total-text').innerText = totalCandies;
+            document.getElementById('monster-text').innerText = monstersCount;
+            
+            btnDeal.style.display = 'flex';
+            btnDeal.disabled = false;
+            btnBucket.style.display = 'none';
+            blackHoleArea.style.display = 'none';
+
+            feedbackMsg.innerText = "點擊【發射雷射】開始分糖果！";
+            feedbackMsg.style.color = "#00e5ff";
+
+            renderStage();
+        }
+
+        // --- 2. 渲染畫面 ---
+        function renderStage() {
+            // 更新飛碟數字
+            ufoScreen.innerText = candiesInUfo.toString().padStart(2, '0');
+
+            // 畫怪獸
+            monsterArea.innerHTML = '';
+            const monsterEmojis = ['👾', '👽', '👹', '👺', '👻'];
+            for(let i=0; i<monstersCount; i++) {
+                const emoji = monsterEmojis[i % monsterEmojis.length];
+                monsterArea.innerHTML += `
+                    <div class="monster-card" id="monster-${i}">
+                        <div class="monster-icon">${emoji}</div>
+                        <div class="monster-belly" id="belly-${i}">${candiesPerMonster.toString().padStart(2, '0')}</div>
+                    </div>
+                `;
+            }
+
+            // 更新黑洞
+            blackHoleScreen.innerText = candiesInBlackHole.toString().padStart(2, '0');
+        }
+
+        // --- 3. 飛行發射特效 ---
+        function createFlyingCandy(startX, startY, endX, endY, onComplete) {
+            const candy = document.createElement('div');
+            candy.innerText = '🍬';
+            candy.className = 'flying-candy';
+            candy.style.left = startX + 'px';
+            candy.style.top = startY + 'px';
+            document.body.appendChild(candy);
+
+            // 觸發飛行
+            setTimeout(() => {
+                candy.style.transform = `translate(${endX - startX}px, ${endY - startY}px) scale(0.5)`;
+                candy.style.opacity = '0';
+            }, 10);
+
+            // 動畫結束後移除並執行回呼
+            setTimeout(() => {
+                candy.remove();
+                if(onComplete) onComplete();
+            }, 400);
+        }
+
+        // --- 4. 發射糖果動作 ---
+        window.shootCandies = function() {
+            if (isAnimating || candiesInUfo < monstersCount) return;
+            isAnimating = true;
+            btnDeal.disabled = true;
+
+            playSound('laser');
+
+            // 抓取飛碟位置
+            const ufoRect = document.getElementById('ufo-icon').getBoundingClientRect();
+            const startX = ufoRect.left + ufoRect.width / 2 - 15; // 減去糖果寬度一半
+            const startY = ufoRect.top + ufoRect.height / 2 - 15;
+
+            let completedAnimations = 0;
+
+            // 扣除飛碟糖果
+            candiesInUfo -= monstersCount;
+            ufoScreen.innerText = candiesInUfo.toString().padStart(2, '0');
+
+            // 射向每一隻怪獸
+            for(let i=0; i<monstersCount; i++) {
+                const monsterCard = document.getElementById(`monster-${i}`);
+                const monsterRect = monsterCard.getBoundingClientRect();
+                const endX = monsterRect.left + monsterRect.width / 2 - 15;
+                const endY = monsterRect.top + monsterRect.height / 2 - 15;
+
+                // 錯開一點點發射時間，更有掃射的感覺
+                setTimeout(() => {
+                    createFlyingCandy(startX, startY, endX, endY, () => {
+                        playSound('chomp');
+                        // 怪獸震動回饋
+                        monsterCard.style.transform = 'scale(1.1)';
+                        setTimeout(() => monsterCard.style.transform = 'scale(1)', 100);
+                        
+                        completedAnimations++;
+                        if(completedAnimations === monstersCount) {
+                            candiesPerMonster += 1;
+                            renderStage(); // 更新怪獸肚子數字
+                            checkGameState();
+                        }
+                    });
+                }, i * 100); 
+            }
+        }
+
+        function checkGameState() {
+            isAnimating = false;
+            
+            if (candiesInUfo < monstersCount) {
+                // 不夠分了！切換為黑洞模式
+                btnDeal.style.display = 'none';
+                btnBucket.style.display = 'flex';
+                blackHoleArea.style.display = 'flex';
+                
+                feedbackMsg.innerText = `⚠️ 警告！只剩 ${candiesInUfo} 顆，不夠發了！`;
+                feedbackMsg.style.color = "#ff1744";
+                playSound('error');
+            } else {
+                btnDeal.disabled = false;
+                feedbackMsg.innerText = "精準命中！請繼續發射！";
+            }
+        }
+
+        // --- 5. 吸入黑洞動作 ---
+        window.suckIntoBlackHole = function() {
+            if(isAnimating) return;
+            isAnimating = true;
+            playSound('suck');
+
+            const ufoRect = document.getElementById('ufo-icon').getBoundingClientRect();
+            const blackholeRect = document.getElementById('blackhole-icon').getBoundingClientRect();
+            
+            const startX = ufoRect.left + ufoRect.width / 2 - 15;
+            const startY = ufoRect.top + ufoRect.height / 2 - 15;
+            const endX = blackholeRect.left + blackholeRect.width / 2 - 15;
+            const endY = blackholeRect.top + blackholeRect.height / 2 - 15;
+
+            // 如果有剩下的糖果，發射到黑洞
+            if (candiesInUfo > 0) {
+                for(let i=0; i<candiesInUfo; i++) {
+                    setTimeout(() => {
+                        createFlyingCandy(startX, startY, endX, endY, () => {
+                            if (i === candiesInUfo - 1) finishBlackHolePhase();
+                        });
+                    }, i * 150);
+                }
+            } else {
+                finishBlackHolePhase(); // 餘數為0
+            }
+
+            // 更新數字
+            candiesInBlackHole = candiesInUfo;
+            candiesInUfo = 0;
+            ufoScreen.innerText = "00";
+        }
+
+        function finishBlackHolePhase() {
+            isAnimating = false;
+            blackHoleScreen.innerText = candiesInBlackHole.toString().padStart(2, '0');
+            
+            // 切換到回答模式
+            actionPanel.style.display = 'none';
+            answerPanel.style.display = 'flex';
+            feedbackMsg.innerText = "發射任務結束！請輸入怪獸與黑洞的密碼：";
+            feedbackMsg.style.color = "#76ff03";
+            
+            // 自動捲動到底部
+            setTimeout(() => document.getElementById('game-container').scrollTop = 900, 100);
+        }
+
+        // --- 6. 填寫答案區 ---
+        window.changeVal = function(type, delta) {
+            playSound('laser'); // 用短促音效當按鍵音
+            if (type === 'quotient') {
+                userQuotient = Math.max(0, userQuotient + delta);
+                document.getElementById('val-quotient').innerText = userQuotient;
+            } else {
+                userRemainder = Math.max(0, userRemainder + delta);
+                document.getElementById('val-remainder').innerText = userRemainder;
+            }
+        }
+
+        window.checkFinalAnswer = function() {
+            if (userQuotient === candiesPerMonster && userRemainder === candiesInBlackHole) {
+                playSound('win');
+                document.getElementById('celebration-overlay').style.display = 'flex';
+            } else {
+                playSound('error');
+                feedbackMsg.innerText = "密碼錯誤！請看清楚怪獸肚子跟黑洞的數字！";
+                feedbackMsg.style.color = "#ff1744";
+            }
+        }
+
+        // 啟動
+        initGame();
+
+    </script>
+</body>
+</html>
